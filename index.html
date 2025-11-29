@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Posner Cueing Task</title>
+
+    <!-- LOAD JSPSYCH -->
+    <script src="https://unpkg.com/jspsych@7.3.4"></script>
+    <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@1.1.3"></script>
+    <script src="https://unpkg.com/@jspsych/plugin-html-button-response@1.2.0"></script>
+    <script src="https://unpkg.com/@jspsych/plugin-preload@1.1.3"></script>
+    <link href="https://unpkg.com/jspsych@7.3.4/css/jspsych.css" rel="stylesheet" />
+
+    <!-- CUSTOM STYLES -->
+    <style>
+        body {
+            background-color: black;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        .stimulus-container {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            margin: auto;
+        }
+
+        .fixation {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 10px;
+            height: 10px;
+            background-color: white;
+            border-radius: 50%;
+        }
+
+        /* LONGER CUE ARROW (changed from 30px → 60px) */
+        .cue {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 0;
+            height: 0;
+            border-top: 20px solid transparent;
+            border-bottom: 20px solid transparent;
+            border-left: 60px solid salmon; /* ← LONGER ARROW */
+            transform: translate(-50%, -50%);
+        }
+
+        .probe {
+            position: absolute;
+            top: 50%;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, rgba(0,255,0,1) 0%, rgba(0,0,0,0) 70%);
+            transform: translate(-50%, -50%);
+        }
+
+        .pos-left { left: 20%; }
+        .pos-right { left: 80%; }
+
+        .point-left { transform: translate(-50%, -50%) rotate(180deg); }
+        .point-right { transform: translate(-50%, -50%) rotate(0deg); }
+    </style>
+</head>
+
+<body></body>
+
+<script>
+    /* INITIALIZE JSPSYCH */
+    const jsPsych = initJsPsych();
+
+    /* CONDITIONS */
+    const conditions = [
+        // Valid trials
+        { cueDir: 'left',  probePos: 'left',  type: 'valid',   correct_response: 'ArrowLeft'  },
+        { cueDir: 'left',  probePos: 'left',  type: 'valid',   correct_response: 'ArrowLeft'  },
+        { cueDir: 'left',  probePos: 'left',  type: 'valid',   correct_response: 'ArrowLeft'  },
+        { cueDir: 'left',  probePos: 'left',  type: 'valid',   correct_response: 'ArrowLeft'  },
+        { cueDir: 'right', probePos: 'right', type: 'valid',   correct_response: 'ArrowRight' },
+        { cueDir: 'right', probePos: 'right', type: 'valid',   correct_response: 'ArrowRight' },
+        { cueDir: 'right', probePos: 'right', type: 'valid',   correct_response: 'ArrowRight' },
+        { cueDir: 'right', probePos: 'right', type: 'valid',   correct_response: 'ArrowRight' },
+
+        // Invalid trials
+        { cueDir: 'left',  probePos: 'right', type: 'invalid', correct_response: 'ArrowRight' },
+        { cueDir: 'right', probePos: 'left',  type: 'invalid', correct_response: 'ArrowLeft'  }
+    ];
+
+    /* SCREENS */
+
+    const welcome = {
+        type: jsPsychHtmlButtonResponse,
+        stimulus: `
+            <div style="font-size: 24px;">
+                <p><strong>Welcome to the Posner Task</strong></p>
+                <p>1. Keep your eyes on the center dot.</p>
+                <p>2. An arrow will appear (the cue).</p>
+                <p>3. A green dot will appear (the target).</p>
+                <p>4. Press LEFT or RIGHT arrow keys to match the dot.</p>
+            </div>`,
+        choices: ['START'],
+        button_html: '<button style="font-size: 20px; padding: 10px 30px;">%choice%</button>',
+        post_trial_gap: 500
+    };
+
+    const instructions = {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: `
+            <p>Place your fingers on the Left and Right arrow keys.</p>
+            <p>Press SPACE to begin practice.</p>`,
+        choices: [' '],
+        post_trial_gap: 1000
+    };
+
+    const practice_instructions = {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: `<p><strong>Practice Block</strong></p><p>Press SPACE to begin.</p>`,
+        choices: [' '],
+        post_trial_gap: 500
+    };
+
+    /* FIXATION */
+    const fixation = {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: `<div class="stimulus-container"><div class="fixation"></div></div>`,
+        choices: "NO_KEYS",
+        trial_duration: 500
+    };
+
+    /* CUE */
+    const cue = {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: function() {
+            let arrowClass = (jsPsych.timelineVariable('cueDir') === 'left')
+                ? 'point-left'
+                : 'point-right';
+
+            return `
+                <div class="stimulus-container">
+                    <div class="fixation"></div>
+                    <div class="cue ${arrowClass}"></div>
+                </div>`;
+        },
+        choices: "NO_KEYS",
+        trial_duration: 800
+    };
+
+    /* PROBE */
+    const probe = {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: function() {
+            let posClass = (jsPsych.timelineVariable('probePos') === 'left')
+                ? 'pos-left'
+                : 'pos-right';
+
+            return `
+                <div class="stimulus-container">
+                    <div class="fixation"></div>
+                    <div class="probe ${posClass}"></div>
+                </div>`;
+        },
+        choices: ['ArrowLeft', 'ArrowRight'],
+        data: {
+            task: 'response',
+            type: jsPsych.timelineVariable('type'),
+            correct_response: jsPsych.timelineVariable('correct_response')
+        },
+        on_finish: function(data) {
+            data.correct = jsPsych.pluginAPI.compareKeys(
+                data.response,
+                data.correct_response
+            );
+        }
+    };
+
+    /* PRACTICE BLOCK: 6 trials */
+    const practice_procedure = {
+        timeline: [fixation, cue, probe],
+        timeline_variables: conditions,
+        sample: { type: 'without-replacement', size: 6 },
+        randomize_order: true
+    };
+
+    /* PRACTICE COMPLETE SCREEN */
+    const practice_end = {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: `
+            <div style="font-size: 24px;">
+                <p><strong>Practice Complete!</strong></p>
+                <p>The real trials will begin next.</p>
+                <p>Press SPACE to continue.</p>
+            </div>`,
+        choices: [' '],
+        post_trial_gap: 500
+    };
+
+    /* TEST BLOCK */
+    const test_procedure = {
+        timeline: [fixation, cue, probe],
+        timeline_variables: conditions,
+        randomize_order: true,
+        repetitions: 5
+    };
+
+    /* RESULTS */
+    const results = {
+        type: jsPsychHtmlKeyboardResponse,
+        stimulus: function() {
+            let trials = jsPsych.data.get().filter({task: 'response'});
+            let correct = trials.filter({correct: true});
+
+            let accuracy = Math.round(correct.count() / trials.count() * 100);
+            let valid_rt = Math.round(correct.filter({type: 'valid'}).select('rt').mean());
+            let invalid_rt = Math.round(correct.filter({type: 'invalid'}).select('rt').mean());
+
+            return `
+                <div style="font-size: 24px;">
+                    <p><strong>RESULTS</strong></p>
+                    <p>Accuracy: ${accuracy}%</p>
+                    <p>Valid Cue RT: <span style="color:lightgreen">${valid_rt} ms</span></p>
+                    <p>Invalid Cue RT: <span style="color:salmon">${invalid_rt} ms</span></p>
+                    <p>Press SPACE to finish.</p>
+                </div>`;
+        },
+        choices: [' ']
+    };
+
+    /* RUN */
+    jsPsych.run([
+        welcome,
+        instructions,
+        practice_instructions,
+        practice_procedure,
+        practice_end,
+        test_procedure,
+        results
+    ]);
+
+</script>
+</html>
